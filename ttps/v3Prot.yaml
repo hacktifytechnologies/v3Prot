@@ -1,0 +1,27 @@
+id: f56f6680-8b7d-2e49-9e16-096a1d2da148
+name: v3Prot
+description: >-
+  An IAF Mission Briefing Service (IAF-MBS) is running on port 8001. The
+  platform processes serialized mission payloads submitted by operators and
+  returns execution results. The service exposes several endpoints including
+  a payload submission interface, a debug endpoint, and a tiered hint system.
+  Investigate the sandbox and the serialization format the service uses.
+  Your objective is to make the system output the access clearance string
+  and retrieve the flag.
+objective: 495a9828-cab1-44dd-a0ca-66e58177d8cc
+atomic_ordering:
+- e702cefa-6537-430b-b2e5-fd0eb0b8370a
+abilities:
+ e702cefa-6537-430b-b2e5-fd0eb0b8370a:
+  name:  v3Protocol
+  tactic:  initial-access
+  technique_name:  "Exploit Public-Facing Application"
+  technique_id:  T1190
+  executors:
+   - sh:
+     platform: linux
+     command: |
+       git clone https://github.com/hacktifytechnologies/v3Prot /opt/hacktify/v3Prot
+       chmod +x /opt/hacktify/v3Prot/machine/setup.sh
+       bash /opt/hacktify/v3Prot/machine/setup.sh
+       docker rm -f iaf-mbs 2>/dev/null; docker build -t iaf-mbs /opt/hacktify/v3Prot/machine && docker run -d -p 8001:8001 --name iaf-mbs iaf-mbs

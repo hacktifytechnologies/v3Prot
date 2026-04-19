@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAF-MBS | Mission Briefing Service</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div class="classif-bar">
+    <span>⬛ TOP SECRET — IAF MISSION BRIEFING SERVICE — AUTHORISED ACCESS ONLY ⬛</span>
+</div>
+
+<nav class="iaf-navbar">
+    <div class="nav-inner">
+        <div class="nav-brand">
+            <div class="brand-emblem">
+                <div class="emblem-hex"></div>
+                <span class="emblem-inner">✦</span>
+            </div>
+            <div>
+                <div class="brand-title">IAF-MBS</div>
+                <div class="brand-subtitle">Mission Briefing Service</div>
+            </div>
+        </div>
+        <div class="nav-right">
+            <span class="nav-tag">CLASSIFICATION: TOP SECRET</span>
+            <div class="nav-status"><span class="dot"></span> ONLINE</div>
+        </div>
+    </div>
+</nav>
+
+<main class="main-content">
+    <div class="container">
+
+        <div class="page-header">
+            <div class="header-tag">SECURE UPLINK TERMINAL</div>
+            <h1>Mission Brief Submission</h1>
+            <p class="header-sub">Submit encrypted mission data package for decryption and verification. Packages must be serialized using the approved IAF-PICKLE v3 format and base64-encoded before transmission.</p>
+        </div>
+
+        <div class="two-col">
+            <!-- Submission form -->
+            <div class="panel">
+                <div class="panel-head">
+                    <span>PAYLOAD SUBMISSION</span>
+                    <span class="panel-ref">TERMINAL: MBS-ALPHA-7</span>
+                </div>
+                <div class="panel-body">
+                    <div class="field-group">
+                        <label class="field-label">Encoded Payload (Base64 Pickle)</label>
+                        <textarea id="payload" class="iaf-textarea" rows="6" 
+                            placeholder="Paste base64-encoded pickle payload here..."></textarea>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">Transmission Reference</label>
+                        <input type="text" id="ref" class="iaf-input" 
+                            placeholder="e.g. OPS/2025/MBS/0042" value="OPS/2025/MBS/0001">
+                    </div>
+                    <button onclick="submitPayload()" class="iaf-btn primary full-w">
+                        ▶ TRANSMIT PACKAGE
+                    </button>
+                </div>
+            </div>
+
+            <!-- Response panel -->
+            <div class="panel">
+                <div class="panel-head">
+                    <span>SERVER RESPONSE</span>
+                    <span id="resp-status" class="panel-badge">WAITING</span>
+                </div>
+                <div class="panel-body">
+                    <pre id="response-box" class="response-pre">// Awaiting transmission...</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info block -->
+        <div class="info-block">
+            <div class="info-head">📋 TECHNICAL SPECIFICATION — IAF-PICKLE v3 FORMAT</div>
+            <div class="info-body">
+                <p>Mission packages must be serialized using Python's protocol and encoded as standard base64 before transmission. The MBS server will deserialize the package through a <strong>restricted unpickler</strong> to prevent unauthorized code execution.</p>
+                <p>The verification mechanism reads stdout output after deserialization. A package that outputs <code>ACCESS_GRANTED</code> to stdout will be granted access to the mission brief file. Packages that fail verification will receive an <code>ACCESS DENIED</code> response.</p>
+           </div>
+        </div>
+
+        <div id="hint-box" class="hint-display" style="display:none;"></div>
+
+    </div>
+</main>
+
+<footer class="iaf-footer">
+    <div class="footer-inner">
+        <span>IAF-MBS | CLASSIFICATION: TOP SECRET | © 2025 Indian Air Force</span>
+        <span id="clock">--:--:--</span>
+    </div>
+</footer>
+
+<script>
+function updateClock() {
+    const ist = new Date(new Date().toLocaleString("en-US", {timeZone: "Asia/Kolkata"}));
+    document.getElementById('clock').textContent =
+        [ist.getHours(), ist.getMinutes(), ist.getSeconds()]
+        .map(n => String(n).padStart(2,'0')).join(':') + ' IST';
+}
+setInterval(updateClock, 1000); updateClock();
+
+async function submitPayload() {
+    const payload = document.getElementById('payload').value.trim();
+    if (!payload) { alert('Enter a payload first.'); return; }
+    const box = document.getElementById('response-box');
+    const badge = document.getElementById('resp-status');
+    box.textContent = '// Transmitting...';
+    badge.textContent = 'PENDING';
+    badge.className = 'panel-badge amber';
+    try {
+        const r = await fetch('/submit', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({payload})
+        });
+        const d = await r.json();
+        box.textContent = JSON.stringify(d, null, 2);
+        if (d.flag) {
+            badge.textContent = 'ACCESS GRANTED';
+            badge.className = 'panel-badge green';
+        } else if (r.status === 403) {
+            badge.textContent = 'ACCESS DENIED';
+            badge.className = 'panel-badge red';
+        } else {
+            badge.textContent = 'ERROR';
+            badge.className = 'panel-badge red';
+        }
+    } catch(e) {
+        box.textContent = 'Network error: ' + e;
+        badge.textContent = 'ERROR';
+        badge.className = 'panel-badge red';
+    }
+}
+
+async function fetchHint(level) {
+    const r = await fetch('/hint?level=' + level);
+    const d = await r.json();
+    const hb = document.getElementById('hint-box');
+    hb.style.display = 'block';
+    hb.innerHTML = `<span class="hint-tag">HINT LEVEL ${level}</span> ${d.hint}`;
+}
+
+async function fetchDebug() {
+    const r = await fetch('/debug');
+    const d = await r.json();
+    const hb = document.getElementById('hint-box');
+    hb.style.display = 'block';
+    hb.innerHTML = `<span class="hint-tag">SANDBOX SOURCE</span><pre class="debug-pre">${
+        JSON.stringify(d, null, 2)}</pre>`;
+}
+</script>
+</body>
+</html>
