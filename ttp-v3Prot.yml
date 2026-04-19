@@ -1,0 +1,32 @@
+- name: 'HACKTIFY: Setup v3Prot Lab'
+  id: f56f6680-8b7d-2e49-9e16-096a1d2da148
+  description: >-
+    An IAF Mission Briefing Service (IAF-MBS) is running on port 8001. The
+    platform processes serialized mission payloads submitted by operators
+    and returns execution results. The service exposes several endpoints
+    including a payload submission interface, a debug endpoint, and a tiered
+    hint system. Investigate the sandbox and the serialization format the
+    service uses. Your objective is to make the system output the access
+    clearance string and retrieve the flag.
+  tactic: initial-access
+  technique_id: T1190
+  technique_name: 'Exploit Public-Facing Application'
+  singleton: true
+  repeatable: false
+  delete_payload: false
+  executors:
+    - name: sh
+      platform: linux
+      command: |
+        git clone https://github.com/hacktifytechnologies/v3Prot /opt/hacktify/v3Prot && chmod +x /opt/hacktify/v3Prot/machine/setup.sh && bash /opt/hacktify/v3Prot/machine/setup.sh && docker rm -f iaf-mbs 2>/dev/null || true && docker build -t iaf-mbs /opt/hacktify/v3Prot/machine && docker run -d -p 8001:8001 --name iaf-mbs iaf-mbs && echo 'Lab deployment complete'
+      code: null
+      language: null
+      build_target: null
+      payloads: []
+      uploads: []
+      timeout: 600
+      parsers: []
+      cleanup: []
+      variations: []
+      additional_info: {}
+  requirements: []
